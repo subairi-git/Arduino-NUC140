@@ -90,9 +90,9 @@ static void servoWriteAngle(uint16_t angle) {
 static const uint32_t SPEED_STEP_MS=20UL;
 static const uint32_t HOLD_AT_TARGET_MS=500UL;
 // Conservative internal sweep first, avoiding unverified mechanical endpoints.
-static const uint16_t targets[]={90,135,180,225};
+static const uint16_t targets[]={0,90};
 static uint8_t targetIndex=0;
-static int currentAngle=135; // Midpoint of a 270-degree servo
+static int currentAngle=90; // Start at the second test position
 static uint32_t lastStep=0;
 static uint32_t arrivedAt=0;
 static bool resting=false;
@@ -106,13 +106,13 @@ void setup() {
   servoWriteAngle((uint16_t)currentAngle);
   lastStep=millis();
   Serial.println("NUC140 PWM3 SERVO SMOOTH: PA15, 50Hz, 1500us center");
-  Serial.println("Sequence: 135 -> 90 -> 135 -> 180 -> 225 degrees (270-degree scale)");
+  Serial.println("2-position verification: 90 -> 0 -> 90 -> 0 ... (270-degree scale)");
   Serial.print("Servo pulse range us: ");
   Serial.print((int)SERVO_MIN_US);
   Serial.print("..");
   Serial.println((int)SERVO_MAX_US);
   Serial.println("Each command increments 1 degree/20ms; pulse range is conservative.");
-  Serial.println("Stop if buzzing, struggling or touching a mechanical stop.");
+  Serial.println("0 deg is an endpoint command. Test without load; stop immediately if straining or hitting an end stop.");
 }
 
 void loop() {
@@ -121,7 +121,7 @@ void loop() {
   if(resting) {
     if((uint32_t)(now-arrivedAt) < HOLD_AT_TARGET_MS) return;
     resting=false;
-    targetIndex=(uint8_t)((targetIndex+1U)%4U);
+    targetIndex=(uint8_t)((targetIndex+1U)%2U);
     lastStep=now;
   }
   if((uint32_t)(now-lastStep)<SPEED_STEP_MS) return;
@@ -129,7 +129,7 @@ void loop() {
   const int target=targets[targetIndex];
   if(currentAngle<target) ++currentAngle;
   else if(currentAngle>target) --currentAngle;
-  servoWriteAngle((uint8_t)currentAngle);
+  servoWriteAngle((uint16_t)currentAngle);
   if(currentAngle==target) {
     resting=true;
     arrivedAt=now;

@@ -5,7 +5,7 @@
  * Signal: PA15 / PWM3. Servo power from suitable EXTERNAL supply;
  * connect supply GND to NUC140 GND. GPIO cannot power a servo.
  * This standalone example configures PWM3 at 50Hz (20ms period),
- * and outputs 1000..2000us pulses, initially CENTERED at 1500us.
+ * and outputs user-calibratable servo pulses, initially CENTERED at 1500us.
  * Smooth 1-degree interpolation every 20 ms avoids sudden angle jumps.
  *
  * IMPORTANT: PWM2 (PA14) shares the PWM2/3 prescaler with PWM3.
@@ -32,6 +32,10 @@ static const uint32_t POE=PWM_BASE+0x7CUL;
 // PPR CP23=7 => /8, CSR PWM3=0 => /2, tick=1,382,400Hz.
 // 50 Hz frame => 27648 ticks, within 16-bit CNR register range.
 static const uint32_t PERIOD_TICKS=27648UL;
+// Calibrate for your specific servo. First test with NO mechanical load.
+// Begin conservatively; widen in small steps only if the servo permits it.
+static const uint16_t SERVO_MIN_US=900U;  // example calibration; not universal
+static const uint16_t SERVO_MAX_US=2100U; // example calibration; not universal
 static bool servoAttached=false;
 static bool unlockRegisters() {
   REG32(PROTECT)=0x59UL;REG32(PROTECT)=0x16UL;REG32(PROTECT)=0x88UL;
@@ -41,8 +45,8 @@ static void lockRegisters() {REG32(PROTECT)=0UL;}
 
 static void servoWriteMicroseconds(uint16_t us) {
   if(!servoAttached)return;
-  if(us<1000U)us=1000U;
-  if(us>2000U)us=2000U;
+  if(us<SERVO_MIN_US)us=SERVO_MIN_US;
+  if(us>SERVO_MAX_US)us=SERVO_MAX_US;
   // Width in PWM input ticks, with integer rounding.
   const uint32_t ticks=((uint32_t)us*13824UL+5000UL)/10000UL;
   REG32(CMR3)=ticks-1UL;
@@ -75,14 +79,15 @@ static bool servoBegin() {
 }
 static void servoWriteAngle(uint8_t angle) {
   if(angle>180U)angle=180U;
-  servoWriteMicroseconds((uint16_t)(1000UL+((uint32_t)angle*1000UL+90UL)/180UL));
+  const uint32_t range=(uint32_t)SERVO_MAX_US-SERVO_MIN_US;
+  servoWriteMicroseconds((uint16_t)(SERVO_MIN_US + ((uint32_t)angle*range+90UL)/180UL));
 }
 
 // Set SPEED_STEP_MS larger to slow the servo and reduce abrupt movement.
 // One small step per 20 ms matches the 50Hz servo control frame.
 static const uint32_t SPEED_STEP_MS=20UL;
 static const uint32_t HOLD_AT_TARGET_MS=500UL;
-static const uint8_t targets[]={45,90,135,90};
+static const uint8_t targets[]={0,45,90,180};
 static uint8_t targetIndex=0;
 static int currentAngle=90;
 static uint32_t lastStep=0;
@@ -98,7 +103,11 @@ void setup() {
   servoWriteAngle((uint8_t)currentAngle);
   lastStep=millis();
   Serial.println("NUC140 PWM3 SERVO SMOOTH: PA15, 50Hz, 1500us center");
-  Serial.println("Sequence: 90 -> 45 -> 90 -> 135 -> 90, 1 degree/20ms");
+  Serial.println("Sequence: 90 -> 0 -> 45 -> 90 -> 180, 1 degree/20ms");
+  Serial.print("Servo pulse range us: ");
+  Serial.print((int)SERVO_MIN_US);
+  Serial.print("..");
+  Serial.println((int)SERVO_MAX_US);
   Serial.println("Pauses 500ms at each target; nonblocking loop.");
 }
 

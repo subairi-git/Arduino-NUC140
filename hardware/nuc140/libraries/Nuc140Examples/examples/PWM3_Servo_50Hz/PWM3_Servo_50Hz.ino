@@ -33,7 +33,9 @@ static const uint32_t POE=PWM_BASE+0x7CUL;
 // 50 Hz frame => 27648 ticks, within 16-bit CNR register range.
 static const uint32_t PERIOD_TICKS=27648UL;
 // Calibrate for your specific servo. First test with NO mechanical load.
-// Begin conservatively; widen in small steps only if the servo permits it.
+// This servo is reported to have 270-degree travel. Begin conservatively.
+// Datasheets of SIMILAR DS-series servos may specify 500..2500us,
+// but DS2335-specific limits are NOT verified. Do not assume extremes are safe.
 static const uint16_t SERVO_MIN_US=900U;  // example calibration; not universal
 static const uint16_t SERVO_MAX_US=2100U; // example calibration; not universal
 static bool servoAttached=false;
@@ -77,19 +79,20 @@ static bool servoBegin() {
   servoAttached=true;
   return true;
 }
-static void servoWriteAngle(uint8_t angle) {
-  if(angle>180U)angle=180U;
+static void servoWriteAngle(uint16_t angle) {
+  if(angle>270U)angle=270U;
   const uint32_t range=(uint32_t)SERVO_MAX_US-SERVO_MIN_US;
-  servoWriteMicroseconds((uint16_t)(SERVO_MIN_US + ((uint32_t)angle*range+90UL)/180UL));
+  servoWriteMicroseconds((uint16_t)(SERVO_MIN_US + ((uint32_t)angle*range+135UL)/270UL));
 }
 
 // Set SPEED_STEP_MS larger to slow the servo and reduce abrupt movement.
 // One small step per 20 ms matches the 50Hz servo control frame.
 static const uint32_t SPEED_STEP_MS=20UL;
 static const uint32_t HOLD_AT_TARGET_MS=500UL;
-static const uint8_t targets[]={0,45,90,180};
+// Conservative internal sweep first, avoiding unverified mechanical endpoints.
+static const uint16_t targets[]={90,135,180,225};
 static uint8_t targetIndex=0;
-static int currentAngle=90;
+static int currentAngle=135; // Midpoint of a 270-degree servo
 static uint32_t lastStep=0;
 static uint32_t arrivedAt=0;
 static bool resting=false;
@@ -100,15 +103,16 @@ void setup() {
     Serial.println("PWM3 SERVO INIT FAIL");
     return;
   }
-  servoWriteAngle((uint8_t)currentAngle);
+  servoWriteAngle((uint16_t)currentAngle);
   lastStep=millis();
   Serial.println("NUC140 PWM3 SERVO SMOOTH: PA15, 50Hz, 1500us center");
-  Serial.println("Sequence: 90 -> 0 -> 45 -> 90 -> 180, 1 degree/20ms");
+  Serial.println("Sequence: 135 -> 90 -> 135 -> 180 -> 225 degrees (270-degree scale)");
   Serial.print("Servo pulse range us: ");
   Serial.print((int)SERVO_MIN_US);
   Serial.print("..");
   Serial.println((int)SERVO_MAX_US);
-  Serial.println("Pauses 500ms at each target; nonblocking loop.");
+  Serial.println("Each command increments 1 degree/20ms; pulse range is conservative.");
+  Serial.println("Stop if buzzing, struggling or touching a mechanical stop.");
 }
 
 void loop() {

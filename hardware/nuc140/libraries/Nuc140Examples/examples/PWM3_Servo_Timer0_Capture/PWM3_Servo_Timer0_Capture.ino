@@ -88,6 +88,7 @@ static bool servoBegin() {
  * Timer0 is dedicated to this measurement; timerBegin(0) must NOT run.
  */
 static const uint32_t SYS_ALT_MFP=0x50000050UL;
+static const uint32_t SYS_GPB_MFP=0x50000034UL;
 static const uint32_t TIM0=0x40010000UL;
 static const uint32_t TCSR=TIM0+0x00UL;
 static const uint32_t TCMPR=TIM0+0x04UL;
@@ -103,6 +104,8 @@ static bool haveRise=false;
 static bool haveWidth=false;
 static bool havePeriod=false;
 static uint32_t events=0;
+static uint32_t rawHighSamples=0;
+static uint32_t rawLowSamples=0;
 
 static bool captureBegin() {
   // Inputs are 3.3V-level, no pullup required.
@@ -110,7 +113,10 @@ static bool captureBegin() {
   if(!unlockRegisters()) return false;
   REG32(APBCLK)|=(1UL<<2); // Timer0 peripheral clock
   REG32(CLKSEL1)=(REG32(CLKSEL1)&~(7UL<<8))|(7UL<<8); // HIRC
-  REG32(SYS_ALT_MFP)|=(1UL<<24); // PB15 -> T0EX external capture
+  // PB15 T0EX requires BOTH bits: ALT_MFP[24]=1 and GPB_MFP[15]=1.
+  // With only ALT_MFP[24] set, the pin can remain GPIO and EDGES stays 0.
+  REG32(SYS_ALT_MFP)|=(1UL<<24);
+  REG32(SYS_GPB_MFP)|=(1UL<<15);
   lockRegisters();
   REG32(TCSR)=0UL;  // Stop; disable timer interrupt.
   REG32(TCMPR)=0xFFFFFFUL; // 24-bit continuous counter range
@@ -177,6 +183,8 @@ void setup() {
 void loop() {
   if(!servoAttached) return;
   capturePoll();
+  if(digitalRead(PB(15))==HIGH) ++rawHighSamples;
+  else ++rawLowSamples;
   const uint32_t now=millis();
   if((uint32_t)(now-lastChange)>=5000UL) {
     lastChange=now;
@@ -194,6 +202,14 @@ void loop() {
     if(havePeriod)Serial.print((unsigned long)ticksToUs(periodTicks));
     else Serial.print("N/A");
     Serial.print(" EDGES=");
-    Serial.println((unsigned long)events);
+    Serial.print((unsigned long)events);
+    Serial.print(" GPIO_H=");Serial.print((unsigned long)rawHighSamples);
+    Serial.print(" GPIO_L=");Serial.print((unsigned long)rawLowSamples);
+    Serial.print(" GPB_MFP=0x");Serial.print((unsigned long)REG32(SYS_GPB_MFP),16);
+    Serial.print(" ALT_MFP=0x");Serial.print((unsigned long)REG32(SYS_ALT_MFP),16);
+    Serial.print(" TEXCON=0x");Serial.print((unsigned long)REG32(TEXCON),16);
+    Serial.print(" TCSR=0x");Serial.print((unsigned long)REG32(TCSR),16);
+    Serial.println();
+    rawHighSamples=rawLowSamples=0;
   }
 }

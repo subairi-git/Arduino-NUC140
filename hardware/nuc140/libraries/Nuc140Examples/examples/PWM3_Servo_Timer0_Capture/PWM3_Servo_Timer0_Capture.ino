@@ -81,13 +81,6 @@ static bool servoBegin() {
   servoAttached=true;
   return true;
 }
-static void servoWriteAngle(uint16_t angle) {
-  if(angle>270U)angle=270U;
-  const uint32_t range=(uint32_t)SERVO_MAX_US-SERVO_MIN_US;
-  servoWriteMicroseconds((uint16_t)(SERVO_MIN_US + ((uint32_t)angle*range+135UL)/270UL));
-}
-
-
 /*
  * Timer0 hardware capture on PB15/T0EX.
  * Uses polling of the latched TCAP capture register, not a GPIO edge

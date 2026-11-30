@@ -13,7 +13,7 @@ This standalone sketch drives an external **standard 3-wire hobby servo** via tr
 
 ## How it works
 
-Core assumes HCLK 22.1184MHz. PWM3 configured for /8 prescaler and /2 CSR divider (1.3824MHz tick), 27648 PWM ticks per 20ms frame. CMR3 determines high pulse width. Starts at 1500us (90°), then sweeps a *conservative* 90° -> 45° -> 90° -> 135° -> 90° sequence every 2 sec. Do not interpret positions as calibrated; modify bounds if the servo manufacturer specifies another range.
+Core assumes HCLK 22.1184MHz. PWM3 configured for /8 prescaler and /2 CSR divider (1.3824MHz tick), 27648 PWM ticks per 20ms frame. CMR3 determines high pulse width. For the user-reported 270° servo, 1500us is mapped to **135°** (middle of travel). The sample uses a conservative internal sweep of **135° → 90° → 135° → 180° → 225°**, one degree every 20ms, pausing 500ms at each target. Initial configurable pulse range is 900–2100us, NOT a claim of full physical 270° travel. Datasheets of similar DS-series units describe 500–2500us at 270°, but the exact DS2335 datasheet has not been confirmed. Do not widen to unverified extremes; stop if the servo buzzes, strains, or reaches a stop. Do not interpret positions as calibrated; modify bounds if the servo manufacturer specifies another range.
 
 ## Conflict caveat
 

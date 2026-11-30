@@ -1,26 +1,43 @@
 #pragma once
 #include <stdint.h>
 
-// Single-channel hardware PWM servo driver for Nu-LB-NUC140 V2.0.
-// Output PA15/PWM3 only; fixed 50Hz (20ms). No timer interrupts.
-// Not compatible with simultaneous analogWrite(PA(14)) or analogWrite(PA(15)).
-// Uses Arduino Servo-style 0..180-degree mapping between the supplied
-// attach() pulse endpoints. These are COMMAND angles, not encoder readings.
+// NUC140 PWM0..PWM3 hardware servo outputs: PA12, PA13, PA14, PA15.
+// Independent pulse width per channel, common 50Hz (20ms) frame.
+// Supports up to four servos, one per PWM channel.
+// PWM0/1 and PWM2/3 share PWM prescalers. Do not mix analogWrite
+// on PA12..PA15 while Servo owns any channel.
+//
+// write(angle)                 : immediate command
+// write(angle, speedDegPerSec) : nonblocking ramp, call update() in loop
+// writeMicroseconds(us)        : immediate direct pulse
+// read() and readMicroseconds() report COMMANDED output, not feedback.
 class Servo {
-public:
+ public:
   Servo();
-  // Returns 1 on success, 0 on invalid pin, pulse range or occupied PWM3.
+  ~Servo();
+  Servo(const Servo&)=delete;
+  Servo& operator=(const Servo&)=delete;
+  // 1=success; 0=invalid/occupied pin, invalid bounds, or init failed.
   uint8_t attach(int pin);
-  uint8_t attach(int pin, int minUs, int maxUs);
+  uint8_t attach(int pin,int minUs,int maxUs);
   void detach();
   bool attached() const;
-  void write(int angle);                    // 0..180 degrees
-  void writeMicroseconds(int pulseUs);      // clamped to attach limits
-  int read() const;                         // commanded logical angle
-  int readMicroseconds() const;             // current commanded HIGH width
-private:
+  void write(int angle);
+  void write(int angle,uint8_t speedDegPerSec);
+  void writeMicroseconds(int pulseUs);
+  int read() const;
+  int readMicroseconds() const;
+  bool isMoving() const;
+  void update(); // call frequently from loop() for speed-controlled movement
+
+ private:
   bool active_;
+  uint8_t channel_;
+  uint8_t speedDegPerSec_;
   uint16_t minUs_;
   uint16_t maxUs_;
   uint16_t pulseUs_;
+  uint16_t targetUs_;
+  uint32_t lastUpdateMs_;
+  uint32_t speedAccumulator_; // fraction in units of (degree*us)/second
 };

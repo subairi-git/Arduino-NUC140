@@ -6,6 +6,7 @@
  * connect supply GND to NUC140 GND. GPIO cannot power a servo.
  * This standalone example configures PWM3 at 50Hz (20ms period),
  * and outputs 1000..2000us pulses, initially CENTERED at 1500us.
+ * Smooth 1-degree interpolation every 20 ms avoids sudden angle jumps.
  *
  * IMPORTANT: PWM2 (PA14) shares the PWM2/3 prescaler with PWM3.
  * Do not call analogWrite(PA(14),...) or analogWrite(PA(15),...)
@@ -77,26 +78,50 @@ static void servoWriteAngle(uint8_t angle) {
   servoWriteMicroseconds((uint16_t)(1000UL+((uint32_t)angle*1000UL+90UL)/180UL));
 }
 
+// Set SPEED_STEP_MS larger to slow the servo and reduce abrupt movement.
+// One small step per 20 ms matches the 50Hz servo control frame.
+static const uint32_t SPEED_STEP_MS=20UL;
+static const uint32_t HOLD_AT_TARGET_MS=500UL;
+static const uint8_t targets[]={45,90,135,90};
+static uint8_t targetIndex=0;
+static int currentAngle=90;
+static uint32_t lastStep=0;
+static uint32_t arrivedAt=0;
+static bool resting=false;
+
 void setup() {
   Serial.begin(115200);
   if(!servoBegin()){
     Serial.println("PWM3 SERVO INIT FAIL");
     return;
   }
-  Serial.println("NUC140 PWM3 SERVO READY: PA15, 50Hz, 1500us center");
-  Serial.println("Moves 90 -> 45 -> 90 -> 135 -> 90 every 2 seconds");
-  servoWriteAngle(90);
+  servoWriteAngle((uint8_t)currentAngle);
+  lastStep=millis();
+  Serial.println("NUC140 PWM3 SERVO SMOOTH: PA15, 50Hz, 1500us center");
+  Serial.println("Sequence: 90 -> 45 -> 90 -> 135 -> 90, 1 degree/20ms");
+  Serial.println("Pauses 500ms at each target; nonblocking loop.");
 }
+
 void loop() {
   if(!servoAttached)return;
-  static const uint8_t angleSteps[]={90,45,90,135,90};
-  static uint8_t index=0;
-  static uint32_t last=millis();
-  if((uint32_t)(millis()-last)>=2000UL) {
-    last=millis();
-    index=(uint8_t)((index+1U)%5U);
-    servoWriteAngle(angleSteps[index]);
-    Serial.print("Servo angle=");
-    Serial.println((int)angleSteps[index]);
+  const uint32_t now=millis();
+  if(resting) {
+    if((uint32_t)(now-arrivedAt) < HOLD_AT_TARGET_MS) return;
+    resting=false;
+    targetIndex=(uint8_t)((targetIndex+1U)%4U);
+    lastStep=now;
+  }
+  if((uint32_t)(now-lastStep)<SPEED_STEP_MS) return;
+  lastStep=now;
+  const int target=targets[targetIndex];
+  if(currentAngle<target) ++currentAngle;
+  else if(currentAngle>target) --currentAngle;
+  servoWriteAngle((uint8_t)currentAngle);
+  if(currentAngle==target) {
+    resting=true;
+    arrivedAt=now;
+    Serial.print("Arrived at ");
+    Serial.print(currentAngle);
+    Serial.println(" degrees");
   }
 }

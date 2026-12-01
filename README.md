@@ -1,4 +1,4 @@
-# Arduino NUC140 V2.0 — v0.1.5 experimental community core
+# Arduino NUC140 V2.0 — v0.1.7 experimental community core
 
 Unofficial Arduino-style platform for **Nu-LB-NUC140 V2.0 (NUC140VE3CN, ARM Cortex-M0)**, programmed with a **Nu-Link** probe on Windows. This release combines the tested core and peripheral libraries in a single Boards Manager installation.
 
@@ -8,7 +8,30 @@ Unofficial Arduino-style platform for **Nu-LB-NUC140 V2.0 (NUC140VE3CN, ARM Cort
 
 https://raw.githubusercontent.com/subairi-git/Arduino-NUC140/main/package_nuc140_index.json
 
-Then use **Tools > Board > Boards Manager**, search **NUC140**, and install **v0.1.5**. Select **Nu-LB-NUC140 V2.0 (NUC140VE3CN)** before verifying/uploading. The official Nuvoton **Nu-Link Command Tool** must be installed separately on Windows; it is not bundled. Do not copy the older manual v0.1.2 library patches over the integrated v0.1.5 package.
+Then use **Tools > Board > Boards Manager**, search **NUC140**, and install **v0.1.7**. Select **Nu-LB-NUC140 V2.0 (NUC140VE3CN)** before verifying/uploading. The official Nuvoton **Nu-Link Command Tool** must be installed separately on Windows; it is not bundled. Do not copy the older manual v0.1.2 library patches over the integrated v0.1.5 package.
+
+## New in v0.1.7: Servo PWM0..PWM3
+
+The bundled `Servo` library v0.2.0 supports up to four concurrent servo outputs on PA12–PA15, plus nonblocking motion commands `write(angle, speedDegPerSec)` and `update()`. Four-channel hardware operation has been reported successful on the user's Nu-LB-NUC140 V2.0.
+
+```cpp
+#include <Servo.h>
+Servo servos[4];
+void setup() {
+  for (int i=0; i<4; ++i) {
+    if (!servos[i].attach(PA(12+i), 500, 2500)) return;
+    servos[i].write(90);
+  }
+  for (int i=0; i<4; ++i) servos[i].write(120, 15+i*15);
+}
+void loop() {
+  for (int i=0; i<4; ++i) servos[i].update();
+}
+```
+
+The NUC140 core also includes a compatibility fix for bare-metal C++ linker symbols `__dso_handle` and `_fini`. See [Release notes v0.1.7](RELEASE_NOTES-v0.1.7.md).
+
+**Important:** Servos require external, correctly rated power and common ground. The pulse endpoints 500..2500us are mapping references, not fully validated mechanical limits. Do not use `analogWrite()` on PA12..PA15 concurrently. If the Arduino IDE selects an old standalone Servo library, remove the duplicate from `Documents/Arduino/libraries`.
 
 ## Integrated APIs
 

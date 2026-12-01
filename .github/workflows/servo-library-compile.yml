@@ -1,0 +1,30 @@
+name: NUC140 Servo library ARM compile
+on:
+  push:
+    branches: ["feature/servo-pwm-50hz"]
+    paths:
+      - "hardware/nuc140/libraries/Servo/**"
+      - ".github/workflows/servo-library-compile.yml"
+  pull_request:
+    paths:
+      - "hardware/nuc140/libraries/Servo/**"
+      - ".github/workflows/servo-library-compile.yml"
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Servo library and example
+        shell: bash
+        run: |
+          set -euxo pipefail
+          CORE=hardware/nuc140/cores/arduino
+          VARIANT=hardware/nuc140/variants/nuc140v2
+          LIB=hardware/nuc140/libraries/Servo/src
+          SKETCH=hardware/nuc140/libraries/Servo/examples/Servo_PWM3_90_120/Servo_PWM3_90_120.ino
+          OPT="-target arm-none-eabi -mcpu=cortex-m0 -mthumb -Os -ffreestanding -ffunction-sections -fdata-sections -std=gnu++11 -fno-exceptions -fno-rtti -fno-threadsafe-statics -Wall -Wextra -Werror"
+          clang++ $OPT -I"$CORE" -I"$VARIANT" -I"$LIB" -c "$LIB/Servo.cpp" -o /tmp/nuc140_servo.o
+          clang++ $OPT -I"$CORE" -I"$VARIANT" -I"$LIB" -include "$CORE/Arduino.h" -x c++ -c "$SKETCH" -o /tmp/nuc140_servo_example.o
+          echo "PASS Servo library and example ARM Cortex-M0 compilation"

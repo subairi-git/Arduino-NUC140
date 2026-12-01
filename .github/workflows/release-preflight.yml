@@ -1,7 +1,7 @@
-name: NUC140 v0.1.6 release preflight
+name: NUC140 v0.1.7 release preflight
 on:
   push:
-    branches: ["release/v0.1.6"]
+    branches: ["release/v0.1.7"]
   pull_request:
     paths:
       - "scripts/build_release.py"
@@ -18,21 +18,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Build reproducible v0.1.6 Boards Manager package
+      - name: Build reproducible v0.1.7 Boards Manager package
         env:
-          NUC140_RELEASE_REF: v0.1.6
+          NUC140_RELEASE_REF: v0.1.7
         run: python scripts/build_release.py
       - name: Verify archive, versions, APIs and SHA256
         run: python scripts/verify_package.py
       - name: Verify reproducible archive hashing
         env:
-          NUC140_RELEASE_REF: v0.1.6
+          NUC140_RELEASE_REF: v0.1.7
         shell: bash
         run: |
           set -euo pipefail
-          FIRST="$(sha256sum dist/nuc140-0.1.6.tar.gz | cut -d' ' -f1)"
+          FIRST="$(sha256sum dist/nuc140-0.1.7.tar.gz | cut -d' ' -f1)"
           python scripts/build_release.py
-          SECOND="$(sha256sum dist/nuc140-0.1.6.tar.gz | cut -d' ' -f1)"
+          SECOND="$(sha256sum dist/nuc140-0.1.7.tar.gz | cut -d' ' -f1)"
           test "$FIRST" = "$SECOND"
   compile:
     runs-on: ubuntu-latest

@@ -1,0 +1,31 @@
+name: NUC140 Servo multi-speed ARM compile
+on:
+  push:
+    branches: ["feature/servo-multi-speed"]
+    paths:
+      - "hardware/nuc140/libraries/Servo/**"
+      - ".github/workflows/servo-multi-compile.yml"
+  pull_request:
+    paths:
+      - "hardware/nuc140/libraries/Servo/**"
+      - ".github/workflows/servo-multi-compile.yml"
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Servo library and 1/4-channel examples
+        shell: bash
+        run: |
+          set -euxo pipefail
+          CORE=hardware/nuc140/cores/arduino
+          VARIANT=hardware/nuc140/variants/nuc140v2
+          LIB=hardware/nuc140/libraries/Servo/src
+          OPT="-target arm-none-eabi -mcpu=cortex-m0 -mthumb -Os -ffreestanding -ffunction-sections -fdata-sections -std=gnu++11 -fno-exceptions -fno-rtti -fno-threadsafe-statics -Wall -Wextra -Werror"
+          clang++ $OPT -I"$CORE" -I"$VARIANT" -I"$LIB" -c "$LIB/Servo.cpp" -o /tmp/nuc140_servo_multi.o
+          for SKETCH in hardware/nuc140/libraries/Servo/examples/*/*.ino; do
+            clang++ $OPT -I"$CORE" -I"$VARIANT" -I"$LIB" -include "$CORE/Arduino.h" -x c++ -c "$SKETCH" -o /tmp/nuc140_servo_example.o
+          done
+          echo "PASS Servo multi-speed library and all examples"

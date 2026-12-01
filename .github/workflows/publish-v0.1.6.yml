@@ -3,7 +3,6 @@ on:
   push:
     branches: ["main"]
     paths:
-      - "hardware/nuc140/**"
       - "RELEASE_NOTES-v0.1.6.md"
       - ".github/workflows/publish-v0.1.6.yml"
   workflow_dispatch:

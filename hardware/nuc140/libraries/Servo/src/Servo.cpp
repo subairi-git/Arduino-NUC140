@@ -92,7 +92,6 @@ Servo::Servo():active_(false),channel_(255U),speedDegPerSec_(0U),
                minUs_(kDefaultMin),maxUs_(kDefaultMax),
                pulseUs_(kNeutralUs),targetUs_(kNeutralUs),
                lastUpdateMs_(0UL),speedAccumulator_(0UL) {}
-Servo::~Servo() {detach();}
 
 uint8_t Servo::attach(int pin) {return attach(pin,kDefaultMin,kDefaultMax);}
 uint8_t Servo::attach(int pin,int minUs,int maxUs) {

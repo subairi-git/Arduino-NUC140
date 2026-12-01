@@ -30,9 +30,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          FIRST="$(sha256sum dist/nuc140-0.1.6.tar.gz | cut -d' ' -f1)"
+          FIRST="$(sha256sum dist/nuc140-0.1.7.tar.gz | cut -d' ' -f1)"
           python scripts/build_release.py
-          SECOND="$(sha256sum dist/nuc140-0.1.6.tar.gz | cut -d' ' -f1)"
+          SECOND="$(sha256sum dist/nuc140-0.1.7.tar.gz | cut -d' ' -f1)"
           test "$FIRST" = "$SECOND"
   compile:
     runs-on: ubuntu-latest

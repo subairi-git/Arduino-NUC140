@@ -14,7 +14,6 @@
 class Servo {
  public:
   Servo();
-  ~Servo();
   Servo(const Servo&)=delete;
   Servo& operator=(const Servo&)=delete;
   // 1=success; 0=invalid/occupied pin, invalid bounds, or init failed.

@@ -37,3 +37,6 @@ void loop(){
 - `write(angle,speed)` works only if `update()` is called in loop. Changing speed or target starts a new ramp from current commanded width.
 - Bounds 400..2600us are capability limits, **not verified safe mechanical travel**. User previously observed servo binding around 1000us. Start from 1500us and test only known-good movements, e.g. 90..120deg with 500..2500 mapping, before trying other positions.
 - Only PA15 PWM3 has previously passed physical servo validation. PWM0..2 have **not** yet been hardware-validated with servo loads.
+
+## GNU Arm linker compatibility
+This version intentionally does **not** register a global C++ destructor for Servo objects. The current NUC140 core uses a minimal bare-metal CRT without full `__cxa_atexit` / `__dso_handle` / `_fini` support. For global or static Servo objects, explicitly call `detach()` if an output must be released; automatic cleanup at process exit is not meaningful on the continuously running microcontroller. This fixes the `_GLOBAL__sub_I_servos` linker errors from global Servo arrays.

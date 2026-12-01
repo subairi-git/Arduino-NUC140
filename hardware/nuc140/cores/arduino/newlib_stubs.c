@@ -19,3 +19,14 @@ int _lseek(int fd,int offset,int whence){(void)fd;(void)offset;(void)whence;retu
 int _read(int fd,void *buf,size_t len){(void)fd;(void)buf;(void)len;return -1;}
 int _kill(int pid,int sig){(void)pid;(void)sig;return -1;}
 int _getpid(void){return 1;}
+
+/*
+ * Bare-metal C++ ABI / newlib compatibility.
+ * GCC's global object finalizer registration may reference __dso_handle.
+ * There is no dynamic loader and Reset_Handler never calls exit(), so these
+ * symbols are placeholders; no static destructors are executed at shutdown.
+ * Keep weak to avoid conflicting with future toolchain implementations.
+ */
+void *__dso_handle __attribute__((weak)) = &__dso_handle;
+void _fini(void) __attribute__((weak));
+void _fini(void) {}

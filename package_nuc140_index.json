@@ -12,6 +12,28 @@
         {
           "name": "Nuvoton NUC140 (Experimental)",
           "architecture": "nuc140",
+          "version": "0.1.7",
+          "category": "Contributed",
+          "url": "https://github.com/subairi-git/Arduino-NUC140/releases/download/v0.1.7/nuc140-0.1.7.tar.gz",
+          "archiveFileName": "nuc140-0.1.7.tar.gz",
+          "checksum": "SHA-256:0453df5bf33ab712dbdd0060d5b72b5cdb87049e8af9d359c360f8d8755989ed",
+          "size": "54068",
+          "boards": [
+            {
+              "name": "Nu-LB-NUC140 V2.0 (NUC140VE3CN)"
+            }
+          ],
+          "toolsDependencies": [
+            {
+              "packager": "arduino",
+              "name": "arm-none-eabi-gcc",
+              "version": "7-2017q4"
+            }
+          ]
+        },
+        {
+          "name": "Nuvoton NUC140 (Experimental)",
+          "architecture": "nuc140",
           "version": "0.1.6",
           "category": "Contributed",
           "url": "https://github.com/subairi-git/Arduino-NUC140/releases/download/v0.1.6/nuc140-0.1.6.tar.gz",
